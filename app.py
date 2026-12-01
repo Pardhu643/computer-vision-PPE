@@ -383,8 +383,53 @@ def _render_webcam_mode(
     require_helmet: bool,
     require_vest: bool,
 ) -> None:
-    """Handle Live Webcam monitoring inside the left viewport."""
+    """Handle Live Webcam monitoring via Browser Camera (cloud-safe) or Local OpenCV stream."""
     with left_col:
+        cam_mode = st.radio(
+            "Webcam Capture Method",
+            options=["Browser Camera (Cloud & Local)", "Local OpenCV Stream (Local PC Only)"],
+            horizontal=True,
+            key="webcam_capture_method",
+        )
+
+        if cam_mode == "Browser Camera (Cloud & Local)":
+            st.caption(
+                "Uses your browser's camera directly over HTTPS (works on Streamlit Cloud and localhost)."
+            )
+            cam_photo = st.camera_input("Capture live webcam frame", key="browser_cam_input")
+            if cam_photo is None:
+                st.info("Allow camera permission in your browser and click **Take Photo** to analyze.")
+                return
+
+            rgb_np = np.array(Image.open(cam_photo).convert("RGB"))
+            bgr_np = cv2.cvtColor(rgb_np, cv2.COLOR_RGB2BGR)
+            photo_id = getattr(cam_photo, "file_id", cam_photo.size)
+            cam_sig = f"cam:{photo_id}:{conf_threshold}:{require_helmet}:{require_vest}"
+
+            if st.session_state.last_image_sig != cam_sig or st.session_state.last_annotated_rgb is None:
+                annotated_bgr, stats, _ = engine.process_frame(
+                    bgr_np,
+                    conf_threshold=conf_threshold,
+                    require_helmet=require_helmet,
+                    require_vest=require_vest,
+                    use_tracking=False,
+                )
+                _update_session_metrics(stats)
+                st.session_state.last_image_sig = cam_sig
+                st.session_state.last_image_stats = stats
+                st.session_state.last_annotated_rgb = cv2.cvtColor(annotated_bgr, cv2.COLOR_BGR2RGB)
+            else:
+                stats = st.session_state.last_image_stats
+
+            st.image(
+                st.session_state.last_annotated_rgb,
+                caption="Webcam PPE Compliance Output",
+                width="stretch",
+            )
+            _render_kpis(kpi_slots, stats, len(engine.violation_log))
+            _render_evidence_feed(evidence_slot, engine.violation_log)
+            return
+
         c1, c2, c3 = st.columns([1, 1, 2])
         with c1:
             start_cam = st.button(
@@ -414,15 +459,18 @@ def _render_webcam_mode(
 
         cam_slot = st.empty()
         if not st.session_state.webcam_running:
-            st.info("Click **Start** to activate live webcam PPE compliance monitoring.")
+            st.info(
+                "Click **Start** for continuous local OpenCV camera streaming "
+                "(when running locally on your PC)."
+            )
             return
 
         cap = cv2.VideoCapture(cam_idx)
         if not cap.isOpened():
             st.session_state.webcam_running = False
             st.error(
-                f"Cannot open webcam at index {cam_idx}. "
-                "Verify a camera device is connected and available."
+                f"Cannot open local server webcam at index {cam_idx}. "
+                "If viewing on Streamlit Cloud, switch above to **Browser Camera (Cloud & Local)**."
             )
             return
 
