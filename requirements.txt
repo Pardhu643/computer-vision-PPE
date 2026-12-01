@@ -1,0 +1,8 @@
+ultralytics
+huggingface_hub
+streamlit
+opencv-python-headless
+pandas
+fpdf2
+Pillow
+lapx

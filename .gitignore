@@ -1,0 +1,22 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Hugging Face local cache inside models/
+models/.cache/
+
+# Generated violation snapshots & audit exports (keep directory placeholder)
+violations_log/*
+!violations_log/.gitkeep
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
