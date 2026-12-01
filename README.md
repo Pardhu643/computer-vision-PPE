@@ -2,6 +2,8 @@
 
 An end-to-end Computer Vision web application for automated Personal Protective Equipment (PPE) compliance monitoring on construction and industrial sites, built with **Ultralytics YOLOv8**, **ByteTrack**, **OpenCV**, **fpdf2**, and **Streamlit**.
 
+https://ppe-cv.streamlit.app/
+
 ---
 
 ## 1. Problem Statement
